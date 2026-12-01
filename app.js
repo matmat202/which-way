@@ -185,7 +185,7 @@ function drawEnd() {
   $('share').textContent = sheet() ? 'Share result' : 'Copy result';
   const miss = game.practice ? null : L.missedDay(game.day, (k) => store.get('ww:' + k, []).length >= game.rounds.length);
   $('earlier').hidden = !miss;
-  if (miss) { $('earlier').href = `?day=${miss}`; $('earlier').textContent = miss === L.prevDay(L.dayKey()) ? "Missed yesterday? Play yesterday's ten" : `Play the ten from ${miss}`; }
+  if (miss) { $('earlier').href = `?day=${miss}`; $('earlier').textContent = L.missedText(miss, L.dayKey(), store.get('ww:' + miss, []).length); }
   $('copied').textContent = '';
   $('recap').replaceChildren(...game.rounds.map((_, k) => {
     const [s, t] = at(k);
@@ -212,15 +212,16 @@ function drawRecord(g, score) {
   $('days').hidden = true;
   if (g.practice) return;
   recordFor = g;
-  const days = [];
+  const days = [], started = {};
   for (let d = L.dayKey(); d >= L.FIRST_DAY; d = L.prevDay(d)) {
     const picks = store.get('ww:' + d, []);
     if (picks.length >= L.ROUNDS) days.push([d, picks]);
+    else if (picks.length) started[d] = picks.length;
   }
   Promise.all(days.map(([d, picks]) => loadSeries(L.seriesFile(d))
     .then((p) => L.dayResult(p.S, L.roundsFor(p.S, d, p.QS), picks)))).then((res) => {
     if (recordFor !== g || $('end').hidden) return;
-    drawDays(g, Object.fromEntries(days.map(([d], k) => [d, res[k].score])));
+    drawDays(g, Object.fromEntries(days.map(([d], k) => [d, res[k].score])), started);
     if (res.length < 2) return;
     const rec = L.record(res), top = Math.max(...rec.hist);
     $('recline').textContent = L.recordLine(rec);
@@ -240,20 +241,21 @@ function drawRecord(g, score) {
 
 // Every earlier ten as a link, with your score on the ones you finished, so any day is a tap
 // away rather than only the newest one missed (or a ?day= typed by hand).
-function drawDays(g, scores) {
-  const P = L.pastDays(L.dayKey(), scores);
+function drawDays(g, scores, started) {
+  const P = L.pastDays(L.dayKey(), scores, started);
   $('days').hidden = !P.length;
   $('dayssum').textContent = L.pastSummary(P);
-  $('daygrid').replaceChildren(...P.map(({ day, label, score }) => {
-    const a = document.createElement('a');
-    a.href = `?day=${day}`;
-    a.dataset.day = day;
-    if (day === g.day) a.className = 'now';
-    if (score != null) a.classList.add('done');
-    const b = document.createElement('b'); b.textContent = label;
-    const sc = document.createElement('span'); sc.textContent = score == null ? 'play' : `${score}/${L.ROUNDS}`;
+  $('daygrid').replaceChildren(...P.map((d) => {
+    const a = document.createElement('a'), c = L.dayChip(d);
+    a.href = `?day=${d.day}`;
+    a.dataset.day = d.day;
+    if (d.day === g.day) a.className = 'now';
+    if (d.score != null) a.classList.add('done');
+    if (d.started) a.classList.add('part');
+    const b = document.createElement('b'); b.textContent = d.label;
+    const sc = document.createElement('span'); sc.textContent = c.text;
     a.append(b, sc);
-    a.setAttribute('aria-label', `${day}: ${score == null ? 'not played' : `${score} of ${L.ROUNDS} right`}`);
+    a.setAttribute('aria-label', c.aria);
     return a;
   }));
 }

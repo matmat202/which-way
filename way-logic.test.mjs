@@ -275,5 +275,23 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   eq('earlier days summary, one day', L.pastSummary(L.pastDays('2026-11-03', {})), 'Every earlier ten (1 day, 0 played)');
 }
 
+// --- a day left part-way says "resume", not "play" (2026-12-01) ---------------------------
+{
+  const P = L.pastDays('2026-11-06', { '2026-11-03': 7 }, { '2026-11-05': 4, '2026-11-03': 3, '2026-11-02': 10 });
+  eq('unfinished: counted only where started and not finished', P.map((d) => d.started), [4, 0, 0, 0]);
+  eq('unfinished: a finished day keeps its score over a stale count', P[2].score, 7);
+  eq('unfinished: chips', P.map((d) => L.dayChip(d).text), ['resume 4/10', 'play', '7/10', 'play']);
+  eq('unfinished: aria', L.dayChip(P[0]).aria, '2026-11-05: unfinished, 4 of 10 answered');
+  eq('unfinished: aria, played and not', [L.dayChip(P[2]).aria, L.dayChip(P[1]).aria], ['2026-11-03: 7 of 10 right', '2026-11-04: not played']);
+  eq('unfinished: a 0/10 day is played, not unplayed', L.dayChip(L.pastDays('2026-11-03', { '2026-11-02': 0 })[0]).text, '0/10');
+  eq('unfinished: summary names them', L.pastSummary(P), 'Every earlier ten (4 days, 1 played, 1 unfinished)');
+  eq('unfinished: summary without any is unchanged', L.pastSummary(L.pastDays('2026-11-04', { '2026-11-02': 5 })), 'Every earlier ten (2 days, 1 played)');
+  eq('unfinished: no third argument is the old behaviour', L.pastDays('2026-11-04', {}).map((d) => d.started), [0, 0]);
+  eq('missed link: yesterday, untouched', L.missedText('2026-11-05', '2026-11-06', 0), "Missed yesterday? Play yesterday's ten");
+  eq('missed link: yesterday, part-way', L.missedText('2026-11-05', '2026-11-06', 4), "Finish yesterday's ten (4 of 10 done)");
+  eq('missed link: older, part-way', L.missedText('2026-11-03', '2026-11-06', 9), 'Finish the ten from 2026-11-03 (9 of 10 done)');
+  eq('missed link: older, untouched', L.missedText('2026-11-03', '2026-11-06', 0), 'Play the ten from 2026-11-03');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -213,17 +213,33 @@ export function missedDay(from, done) {
 
 // Every earlier daily ten, newest first: the end screen lists them so a player can reach any
 // day, not only the newest one they missed. scores maps a finished day to its score; a day
-// absent from it is unplayed (score null).
-export function pastDays(today, scores) {
+// absent from it is unplayed (score null). started maps a day left part-way to how many rounds
+// were answered, so the list can say "resume" rather than "play" over a half-finished day.
+export function pastDays(today, scores, started = {}) {
   const out = [];
   for (let d = prevDay(today); d >= FIRST_DAY; d = prevDay(d)) {
-    out.push({ day: d, label: `${MONTHS[Number(d.slice(5, 7)) - 1].slice(0, 3)} ${Number(d.slice(8))}`, score: d in scores ? scores[d] : null });
+    const score = d in scores ? scores[d] : null;
+    const done = score == null && started[d] > 0 && started[d] < ROUNDS ? started[d] : 0;
+    out.push({ day: d, label: `${MONTHS[Number(d.slice(5, 7)) - 1].slice(0, 3)} ${Number(d.slice(8))}`, score, started: done });
   }
   return out;
 }
 export function pastSummary(days) {
   const played = days.filter((d) => d.score != null).length;
-  return `Every earlier ten (${days.length} day${days.length === 1 ? '' : 's'}, ${played} played)`;
+  const part = days.filter((d) => d.started).length;
+  return `Every earlier ten (${days.length} day${days.length === 1 ? '' : 's'}, ${played} played${part ? `, ${part} unfinished` : ''})`;
+}
+// The chip under a day's date, and what a screen reader hears for it.
+export function dayChip(d) {
+  if (d.score != null) return { text: `${d.score}/${ROUNDS}`, aria: `${d.day}: ${d.score} of ${ROUNDS} right` };
+  if (d.started) return { text: `resume ${d.started}/${ROUNDS}`, aria: `${d.day}: unfinished, ${d.started} of ${ROUNDS} answered` };
+  return { text: 'play', aria: `${d.day}: not played` };
+}
+// The link to the newest earlier day not finished; answered = rounds already given on it.
+export function missedText(day, today, answered) {
+  const y = day === prevDay(today);
+  if (answered > 0 && answered < ROUNDS) return y ? `Finish yesterday's ten (${answered} of ${ROUNDS} done)` : `Finish the ten from ${day} (${answered} of ${ROUNDS} done)`;
+  return y ? "Missed yesterday? Play yesterday's ten" : `Play the ten from ${day}`;
 }
 
 // With the fixed rules' scores (ruleScores) a third line says how hard the day was:
