@@ -291,6 +291,23 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   eq('missed link: yesterday, part-way', L.missedText('2026-11-05', '2026-11-06', 4), "Finish yesterday's ten (4 of 10 done)");
   eq('missed link: older, part-way', L.missedText('2026-11-03', '2026-11-06', 9), 'Finish the ten from 2026-11-03 (9 of 10 done)');
   eq('missed link: older, untouched', L.missedText('2026-11-03', '2026-11-06', 0), 'Play the ten from 2026-11-03');
+  // Both ends of "part-way" (bin/mutwatch, 2026-12-02): the suite only ever asked 0, 4 and 9,
+  // so `answered > 0` survived becoming `> 1` and `answered < ROUNDS` survived becoming
+  // `<= ROUNDS`. One answered is still part-way; all ten answered is not -- that day is
+  // finished and its link goes back to "play", however the caller counts.
+  eq('missed link: one answered is still part-way', L.missedText('2026-11-05', '2026-11-06', 1), "Finish yesterday's ten (1 of 10 done)");
+  eq('missed link: one answered, older day', L.missedText('2026-11-03', '2026-11-06', 1), 'Finish the ten from 2026-11-03 (1 of 10 done)');
+  eq('missed link: all ten answered is not part-way', L.missedText('2026-11-05', '2026-11-06', L.ROUNDS), "Missed yesterday? Play yesterday's ten");
+  eq('missed link: all ten answered, older day', L.missedText('2026-11-03', '2026-11-06', L.ROUNDS), 'Play the ten from 2026-11-03');
+  // Same edge one line up, in pastDays: a day with a single answer resumes at 1. The suite's
+  // counts were 4, 3 and 10, so `started[d] > 0` survived becoming `> 1`.
+  {
+    const Q = L.pastDays('2026-11-06', {}, { '2026-11-05': 1, '2026-11-04': 9, '2026-11-03': 10 });
+    eq('unfinished: a single answer still resumes', Q.map((d) => d.started), [1, 9, 0, 0]);
+    eq('unfinished: chip for a single answer', L.dayChip(Q[0]).text, 'resume 1/10');
+    eq('unfinished: aria for a single answer', L.dayChip(Q[0]).aria, '2026-11-05: unfinished, 1 of 10 answered');
+    eq('unfinished: summary counts it', L.pastSummary(Q), 'Every earlier ten (4 days, 0 played, 2 unfinished)');
+  }
 }
 
 console.log(`${pass} passed, ${fail} failed`);
