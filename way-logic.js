@@ -186,7 +186,7 @@ export const FIRST_DAY = '2026-11-02';
 // day is kept as it was, and a day plays the list it was first dealt from. To change the data,
 // copy series.json to the next series-N.json, add its row here with the first day it did NOT
 // serve, then rebuild (the test's two-year hash fails until this table is right).
-export const SERIES_FILES = [['2026-11-05', 'data/series-1.json']];
+export const SERIES_FILES = [['2026-11-05', 'data/series-1.json'], ['2026-12-04', 'data/series-2.json']];
 export const seriesFile = (key) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return 'data/series.json';
   const row = SERIES_FILES.find(([until]) => key < until);

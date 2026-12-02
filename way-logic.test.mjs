@@ -237,8 +237,12 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   const file = (f) => readFileSync(new URL('./' + f, import.meta.url));
   eq('series-1.json is the list first shipped', createHash('sha256').update(file('data/series-1.json')).digest('hex'),
     'bd1b859b1cce1899f50874ecc08961303c7de314eedd54664bafb055271eb8ec');
-  eq('days play the list they were dealt from', ['2026-11-02', '2026-11-04', '2026-11-05', '2027-01-01', 'practice-x', '', 'day3'].map(L.seriesFile),
-    ['data/series-1.json', 'data/series-1.json', 'data/series.json', 'data/series.json', 'data/series.json', 'data/series.json', 'data/series.json']);
+  // series-2.json is series.json as served 11-05..12-03 (git 73e3e985), frozen before the
+  // 2026-12-02 refetch added Oct/Nov 2026; 12-04 is the first day not begun anywhere on Earth.
+  eq('series-2.json is the list served 11-05..12-03', createHash('sha256').update(file('data/series-2.json')).digest('hex'),
+    '3e184b15f5d241fa2a07443aea59090af1dc85afa159649477939e691ea3c668');
+  eq('days play the list they were dealt from', ['2026-11-02', '2026-11-04', '2026-11-05', '2026-12-03', '2026-12-04', '2027-01-01', 'practice-x', '', 'day3'].map(L.seriesFile),
+    ['data/series-1.json', 'data/series-1.json', 'data/series-2.json', 'data/series-2.json', 'data/series.json', 'data/series.json', 'data/series.json', 'data/series.json', 'data/series.json']);
   const lists = {};
   const deal = (d) => { const f = L.seriesFile(d); const s = (lists[f] ??= JSON.parse(file(f)).series); return L.roundsFor(s, d, L.questions(s)).map(([si, t]) => `${s[si].id}@${t}`); };
   const SERVED = {
@@ -258,7 +262,12 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   // re-deals any of them has to be a new SERIES_FILES row, and move this hash on purpose.
   const h = createHash('sha256');
   for (let d = '2026-11-02', k = 0; k < 731; k++) { h.update(d + JSON.stringify(deal(d))); const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); d = x.toISOString().slice(0, 10); }
-  eq('two years of tens from launch, unchanged', h.digest('hex'), '1e8f7b7ca9c9aff4559882556025de432c748dd293a37e283289e384aeae8717');
+  eq('two years of tens from launch, unchanged', h.digest('hex'), 'c114629011f3fba3f3ac7b0fd0f39149b555a8541a3157594cfed00afb6a6b36');
+  // The two-year hash moves with every refetch, so it cannot say the move spared served days.
+  // This one never moves: 11-02..12-03 as dealt before the 12-02 refetch (computed from git 73e3e985).
+  const hs = createHash('sha256');
+  for (let d = '2026-11-02'; d <= '2026-12-03';) { hs.update(d + JSON.stringify(deal(d))); const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); d = x.toISOString().slice(0, 10); }
+  eq('every day served before the 12-02 refetch keeps its ten', hs.digest('hex'), 'ab640444820790c5421c9a5c831a268afb5cb2a7d0af5eeb0729722378719e12');
 }
 
 // --- every earlier ten (pastDays) -------------------------------------------------------
