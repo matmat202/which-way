@@ -334,6 +334,21 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   const S1 = JSON.parse(readFileSync(new URL('./data/series-1.json', import.meta.url))).series;
   eq('unemployment base rate on the frozen list', L.baseRate(S1.find((x) => x.id === 'UNRATE')), { up: 324, n: 932, since: '1948' });
   eq('sentiment base rate skips its quarterly gaps', L.baseRate(S1.find((x) => x.id === 'UMCSENT')), { up: 329, n: 661, since: '1952' });
+  // The `100 *` in baseLine was untested until 2026-12-03, and a 100 -> 101 mutant survived
+  // the whole suite. Every case above rounds to the SAME percent through either constant:
+  // 2 of 3 is 66.7 and 67.3, UNRATE's 324 of 932 is 34.8 and 35.1, UMCSENT's 329 of 661 is
+  // 49.8 and 50.3. Picking readable ratios is exactly how a format constant goes unchecked,
+  // so these two are picked for the opposite reason -- they are the ratios that split.
+  // ratio(ups, downs): a series whose only year-pairs are the ones named. Length is H + k,
+  // so the LAST pair ends on the last index -- which also pins baseRate's `i + H < length`.
+  const ratio = (ups, downs) => ({ id: 'R', name: 'R', unit: '%', fmt: '{}%', dp: 1, start: '1990-01',
+    v: [...Array(ups + downs).fill(5), ...Array(L.H - ups - downs).fill(null),
+        ...Array(ups).fill(6), ...Array(downs).fill(4)] });
+  eq('base rate: one month of two was higher', L.baseRate(ratio(1, 1)), { up: 1, n: 2, since: '1990' });
+  eq('base line: 1 of 2 is 50%, not 51%', L.baseLine(ratio(1, 1)),
+    'Since 1990, it was higher a year later in 50% of months.');
+  eq('base line: every month higher is 100%, not 101%', L.baseLine(ratio(1, 0)),
+    'Since 1990, it was higher a year later in 100% of months.');
 }
 
 console.log(`${pass} passed, ${fail} failed`);
