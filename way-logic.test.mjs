@@ -319,5 +319,22 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   }
 }
 
+// --- the base rate shown under each answer ---------------------------------------------
+{
+  // starts 1990-12; month 0 has no value, so the record begins 1991-01. Three year-pairs:
+  // 5 -> 6 up, 5 -> 5 flat (not higher, as in isUp), 5 -> 9 up; 2 of 3 rounds to 67%.
+  const b = { id: 'B', name: 'B', unit: '%', fmt: '{}%', dp: 1, start: '1990-12',
+    v: [null, 5, 5, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 6, 5, 9] };
+  eq('base rate skips a missing start and counts a flat year as not higher', L.baseRate(b), { up: 2, n: 3, since: '1991' });
+  eq('base line rounds to the nearest percent', L.baseLine(b), 'Since 1991, it was higher a year later in 67% of months.');
+  eq('a missing answer month is not a pair', L.baseRate({ ...b, v: [...b.v.slice(0, 15), null] }), { up: 1, n: 2, since: '1991' });
+  eq('no pairs, no line', L.baseLine({ ...b, v: [1, 2, 3] }), '');
+  // the frozen first list, counted independently (python over series-1.json, 2026-12-03):
+  // unemployment was higher a year later in 324 of 932 months from 1948, and flat in 42 more
+  const S1 = JSON.parse(readFileSync(new URL('./data/series-1.json', import.meta.url))).series;
+  eq('unemployment base rate on the frozen list', L.baseRate(S1.find((x) => x.id === 'UNRATE')), { up: 324, n: 932, since: '1948' });
+  eq('sentiment base rate skips its quarterly gaps', L.baseRate(S1.find((x) => x.id === 'UMCSENT')), { up: 329, n: 661, since: '1952' });
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

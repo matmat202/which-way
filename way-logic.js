@@ -171,6 +171,23 @@ export function verdict(s, t) {
   return `By ${end} it was ${fmt(s, s.v[t + H])}, ${change(s, t)} from ${fmt(s, s.v[t])}.`;
 }
 
+// How often this series was higher a year later, over every month of its record with both
+// ends present: the base rate "always higher" plays against. A flat year counts as not higher,
+// as it does in isUp. Shown after the answer, so it never leaks the round being asked.
+export function baseRate(s) {
+  let up = 0, n = 0, first = -1;
+  for (let i = 0; i + H < s.v.length; i++) {
+    if (s.v[i] == null || s.v[i + H] == null) continue;
+    if (first < 0) first = i;
+    n++; if (s.v[i + H] > s.v[i]) up++;
+  }
+  return { up, n, since: n ? monthKey(s.start, first).slice(0, 4) : null };
+}
+export function baseLine(s) {
+  const b = baseRate(s);
+  return b.n ? `Since ${b.since}, it was higher a year later in ${Math.round(100 * b.up / b.n)}% of months.` : '';
+}
+
 // Local calendar date, so "today's ten" turns over at the player's midnight.
 export function dayKey(d = new Date()) {
   const p = (x) => String(x).padStart(2, '0');

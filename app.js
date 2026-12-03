@@ -84,7 +84,10 @@ function drawRound(k, answered) {
     const tag = document.createElement('b');
     tag.className = right ? 'y' : 'n';
     tag.textContent = right ? 'Right. ' : 'Not quite. ';
-    $('out').replaceChildren(tag, L.verdict(s, t));
+    const base = document.createElement('span');
+    base.className = 'base';
+    base.textContent = L.baseLine(s);
+    $('out').replaceChildren(tag, L.verdict(s, t), base);
     $('next').hidden = false;
     $('next').textContent = game.review != null ? 'Back to your score' : k + 1 >= game.rounds.length ? 'See your score' : 'Next';
   } else {
