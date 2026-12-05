@@ -289,3 +289,13 @@ export function points(s, lo, hi) {
   for (let i = Math.max(0, lo); i <= Math.min(hi, s.v.length - 1); i++) if (s.v[i] != null) out.push([i, s.v[i]]);
   return out;
 }
+
+// Where a year label centred on a tick at x sits so all of it stays inside a chart 0..W wide.
+// The window starts and ends in the question's month, so a January question (and the three
+// months either side of a January at either end) put a tick near an edge: until 2026-12-05 the
+// label was centred there regardless, and 3 of that day's 10 charts showed "200" or "994".
+// hw is half the label's width; the label moves only as far as it must, so it stays by its tick.
+export const LABEL_HW = 15;  // "2004" at 12px tabular is 28px wide; 1px to spare each side
+export function labelX(x, W, hw = LABEL_HW) {
+  return Math.min(Math.max(x, hw), W - hw);
+}

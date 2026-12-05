@@ -351,5 +351,14 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
     'Since 1990, it was higher a year later in 100% of months.');
 }
 
+{
+  // year labels: a label centred on its tick must not run off either edge of the chart
+  eq('a mid-chart label stays on its tick', L.labelX(200, 340), 200);
+  eq('a label at the right edge moves in by half its width', L.labelX(332, 340), 325);
+  eq('a label at the left edge moves in by half its width', L.labelX(9, 340), 15);
+  eq('a label exactly half a width in stays put', [L.labelX(15, 340), L.labelX(325, 340)], [15, 325]);
+  eq('half a label is wide enough for "2004" at 12px (28px measured)', L.LABEL_HW >= 14 && L.LABEL_HW <= 20, true);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

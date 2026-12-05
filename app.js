@@ -153,7 +153,7 @@ function drawChart(s, t, answered) {
     const key = L.monthKey(s.start, i);
     if (key.endsWith('-01') && Number(key.slice(0, 4)) % 2 === 0) {
       el('line', { class: 'tick', x1: X(i), x2: X(i), y1: Hh - pb, y2: Hh - pb + 4 });
-      el('text', { class: 'ax', x: X(i), y: Hh - 8, 'text-anchor': 'middle' }, key.slice(0, 4));
+      el('text', { class: 'ax', x: L.labelX(X(i), W), y: Hh - 8, 'text-anchor': 'middle' }, key.slice(0, 4));
     }
   }
   if (y0 < 0 && y1 > 0) el('line', { class: 'zero', x1: pl, x2: W - pr, y1: Y(0), y2: Y(0) });
