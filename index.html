@@ -89,9 +89,10 @@ footer{font-size:12px;color:var(--ink-2);line-height:1.5;margin:18px 2px 8px}
 .pick button.wrong{border-color:var(--bad)}
 .pick .key{font-size:11px;font-weight:400;color:var(--ink-3)}
 .name{font-size:18px;margin:4px 0 0;text-align:center}
+.phint{margin:4px 0 0;text-align:center;font-size:12px;color:var(--ink-3)}
 .asof{margin:2px 0 0;text-align:center;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .q{margin:8px 0 0;text-align:center;font-weight:600}
-#chart svg{display:block;width:100%;height:auto}
+#chart svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
 #chart .fut{fill:var(--sea)}
 #chart .qm{fill:var(--ink-3);font-size:44px;font-weight:700}
 #chart .hist{fill:none;stroke:var(--a);stroke-width:2.2;stroke-linejoin:round}
@@ -102,6 +103,8 @@ footer{font-size:12px;color:var(--ink-2);line-height:1.5;margin:18px 2px 8px}
 #chart .level{stroke:var(--ink-3);stroke-dasharray:4 4;stroke-width:1}
 #chart .zero{stroke:var(--line);stroke-width:1}
 #chart .tick{stroke:var(--ink-3)}
+#chart .probe{stroke:var(--ink-2);stroke-width:1}
+#chart .probe-dot{fill:var(--ink);stroke:var(--card);stroke-width:2}
 #chart .ax{fill:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
 </style>
 </head>
@@ -115,6 +118,7 @@ footer{font-size:12px;color:var(--ink-2);line-height:1.5;margin:18px 2px 8px}
   <h2 class="name" id="name"></h2>
   <p class="asof" id="asof"></p>
   <div class="card" id="chart"></div>
+  <p class="phint" id="phint" hidden>Tap or drag across the chart to read any month.</p>
   <p class="q" id="q"></p>
   <div class="pick" id="pick">
     <button type="button" data-i="1">▲ Higher<span class="key">↑ or 1</span></button>

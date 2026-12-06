@@ -360,5 +360,31 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   eq('half a label is wide enough for "2004" at 12px (28px measured)', L.LABEL_HW >= 14 && L.LABEL_HW <= 20, true);
 }
 
+{
+  // the chart reading: which month a finger at fraction f reads, and what it says
+  const r = (v) => ({ id: 'P', name: 'P', unit: '%', fmt: '{}%', dp: 1, start: '2000-01', v });
+  const s = r(Array.from({ length: 200 }, (_, i) => i / 10));
+  const span = L.HIST - 1 + L.H, t = 150;
+  eq('reading: the left edge is the first month shown', L.probeIndex(s, t, false, 0), t - L.HIST + 1);
+  eq('reading: the question month sits where the chart puts it', L.probeIndex(s, t, false, (L.HIST - 1) / span), t);
+  eq('reading: before the answer, the right edge stops at the question month', L.probeIndex(s, t, false, 1), t);
+  eq('reading: after the answer, the right edge is the answer month', L.probeIndex(s, t, true, 1), t + L.H);
+  eq('reading: beyond the edges clamps', [L.probeIndex(s, t, true, -0.3), L.probeIndex(s, t, true, 1.4)], [t - L.HIST + 1, t + L.H]);
+  eq('reading: the nearest month, not the one to the left or right',
+    [L.probeIndex(s, t, false, 69.4 / span), L.probeIndex(s, t, false, 69.6 / span)], [100, 101]);
+  const gap = s.v.slice(); gap[100] = null; gap[101] = null;
+  eq('reading: a missing month reads the nearest shown, on either side',
+    [L.probeIndex(r(gap), t, false, 69 / span), L.probeIndex(r(gap), t, false, 70 / span)], [99, 102]);
+  eq('reading: a chart starting before the data starts at month 0', L.probeIndex(s, 50, false, 0), 0);
+  eq('reading: an answer past the data end stops at the last month', L.probeIndex(r(s.v.slice(0, 155)), t, true, 1), 154);
+  eq('reading: nothing to read is null', L.probeIndex(r(Array(200).fill(null)), t, true, 0.5), null);
+  eq('reading text: the question month itself', L.probeText(s, t, t), 'July 2012: 15.0%');
+  eq('reading text: a year before', L.probeText(s, t - 12, t), 'July 2011: 13.8%, a year before');
+  eq('reading text: a year after', L.probeText(s, t + 12, t), 'July 2013: 16.2%, a year after');
+  eq('reading text: months, singular and plural', [L.probeText(s, t - 1, t), L.probeText(s, t - 3, t)],
+    ['June 2012: 14.9%, 1 month before', 'April 2012: 14.7%, 3 months before']);
+  eq('reading text: whole years', L.probeText(s, t - 24, t), 'July 2010: 12.6%, 2 years before');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

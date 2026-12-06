@@ -299,3 +299,25 @@ export const LABEL_HW = 15;  // "2004" at 12px tabular is 28px wide; 1px to spar
 export function labelX(x, W, hw = LABEL_HW) {
   return Math.min(Math.max(x, hw), W - hw);
 }
+
+// Which month a finger or pointer at fraction f (0 = left edge of the plot, 1 = right) reads,
+// for the chart of question t. Until 2026-12-06 only the range's top and bottom were labelled,
+// so no other month could be read: not even the one a year before, which is what "same way as
+// the year before" bets on. Before the answer, the reading stops at the question month, so it
+// never gives away the year being asked about. A missing month reads the nearest one shown.
+export function probeIndex(s, t, answered, f) {
+  // months outside the data read as missing (undefined), so no clamp to the data is needed
+  const lo = t - HIST + 1, hi = answered ? t + H : t;
+  const want = Math.min(Math.max(Math.round(lo + f * (HIST - 1 + H)), lo), hi);
+  for (let d = 0; d <= hi - lo; d++) {
+    if (want - d >= lo && s.v[want - d] != null) return want - d;
+    if (want + d <= hi && s.v[want + d] != null) return want + d;
+  }
+  return null;
+}
+
+// What the reading says: the month, its value, and how far it is from the question month.
+export function probeText(s, i, t) {
+  const n = Math.abs(i - t), d = n === 12 ? 'a year' : n % 12 === 0 ? `${n / 12} years` : `${n} month${n === 1 ? '' : 's'}`;
+  return `${monthLabel(monthKey(s.start, i))}: ${fmt(s, s.v[i])}` + (i === t ? '' : `, ${d} ${i < t ? 'before' : 'after'}`);
+}

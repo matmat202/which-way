@@ -168,6 +168,29 @@ function drawChart(s, t, answered) {
   // the y range, top and bottom, at the left
   el('text', { class: 'ax', x: pl + 2, y: pt + 4 }, L.fmt(s, y1 - pad));
   el('text', { class: 'ax', x: pl + 2, y: Hh - pb - 4 }, L.fmt(s, y0 + pad));
+  // tap or drag (or hover) to read any month shown; the reading replaces the line above the chart
+  const pline = el('line', { class: 'probe', y1: pt - 6, y2: Hh - pb, visibility: 'hidden' });
+  const pdot = el('circle', { class: 'probe-dot', r: 4, visibility: 'hidden' });
+  const asof = $('asof'), plain = asof.textContent;
+  $('phint').hidden = !!store.get('ww:probed', false);
+  const read = (e) => {
+    const r = svg.getBoundingClientRect();
+    const i = L.probeIndex(s, t, answered, ((e.clientX - r.left) * W / r.width - pl) / (W - pl - pr));
+    if (i == null) return;
+    for (const a of ['x1', 'x2']) pline.setAttribute(a, X(i));
+    pdot.setAttribute('cx', X(i)); pdot.setAttribute('cy', Y(s.v[i]));
+    pline.setAttribute('visibility', 'visible'); pdot.setAttribute('visibility', 'visible');
+    asof.textContent = L.probeText(s, i, t);
+    if (!$('phint').hidden) { $('phint').hidden = true; store.set('ww:probed', true); }
+  };
+  svg.addEventListener('pointerdown', read);
+  svg.addEventListener('pointermove', read);
+  // a mouse leaving puts the line back; a finger lifting keeps its reading on screen
+  svg.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    pline.setAttribute('visibility', 'hidden'); pdot.setAttribute('visibility', 'hidden');
+    asof.textContent = plain;
+  });
   const month = L.monthLabel(L.monthKey(s.start, t));
   svg.setAttribute('aria-label', `${s.name}, ten years to ${month}, ending at ${L.fmt(s, s.v[t])}; range ${L.fmt(s, y0 + pad)} to ${L.fmt(s, y1 - pad)}`
     + (answered ? `. ${L.verdict(s, t)}` : ''));
