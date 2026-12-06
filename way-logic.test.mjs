@@ -378,6 +378,34 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   eq('reading: a chart starting before the data starts at month 0', L.probeIndex(s, 50, false, 0), 0);
   eq('reading: an answer past the data end stops at the last month', L.probeIndex(r(s.v.slice(0, 155)), t, true, 1), 154);
   eq('reading: nothing to read is null', L.probeIndex(r(Array(200).fill(null)), t, true, 0.5), null);
+
+  // The fallback that finds the nearest SHOWN month must not step off the chart, in either
+  // direction, and must still reach a month at the very edge. Until 2026-12-06 the suite
+  // covered only isolated one- and two-month gaps mid-chart, where the loop never walks as
+  // far as lo or hi, so five mutations of its two bounds all survived (bin/mutwatch).
+  // `at` builds a series that is `base` with the listed months blanked.
+  const at = (...gaps) => { const v = s.v.slice(); for (const g of gaps) v[g] = null; return r(v); };
+  const lo = t - L.HIST + 1, hi = t;                       // 31 and 150: the unanswered chart
+  const blank = (...keep) => { const v = Array(200).fill(null); for (const k of keep) v[k] = k / 10; return r(v); };
+  // reading past the LEFT edge: a missing first shown month reads the second, never the month
+  // before the chart starts (which is in the data but not on screen)
+  eq('reading: a missing first shown month reads forward, not off the chart',
+    L.probeIndex(at(lo), t, false, 0), lo + 1);
+  // reading past the RIGHT edge: before the answer this would hand over a month AFTER the
+  // question month, which is the whole thing the cap exists to prevent
+  eq('reading: a gap at the question month reads backward, never the month after it',
+    L.probeIndex(at(hi, hi - 1), t, false, 1), hi - 2);
+  // the nearest shown month may BE the edge itself: reachable only if the bounds are inclusive
+  const edges = at(...Array.from({ length: 14 }, (_, i) => lo + 1 + i),
+                   ...Array.from({ length: 10 }, (_, i) => hi - 10 + i));
+  eq('reading: the first shown month is still reachable across a long gap above it',
+    L.probeIndex(edges, t, false, 4 / span), lo);
+  eq('reading: the question month is still reachable across a long gap below it',
+    L.probeIndex(edges, t, false, (hi - 5 - lo) / span), hi);
+  // and the search must span the whole chart: one month of data at the far end of an
+  // otherwise empty chart is exactly hi - lo away from the other end
+  eq('reading: a single month at the far end of an empty chart is still found',
+    [L.probeIndex(blank(hi), t, false, 0), L.probeIndex(blank(lo), t, false, 1)], [hi, lo]);
   eq('reading text: the question month itself', L.probeText(s, t, t), 'July 2012: 15.0%');
   eq('reading text: a year before', L.probeText(s, t - 12, t), 'July 2011: 13.8%, a year before');
   eq('reading text: a year after', L.probeText(s, t + 12, t), 'July 2013: 16.2%, a year after');
