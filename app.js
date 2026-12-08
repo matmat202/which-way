@@ -87,7 +87,12 @@ function drawRound(k, answered) {
     const base = document.createElement('span');
     base.className = 'base';
     base.textContent = L.baseLine(s);
-    $('out').replaceChildren(tag, L.verdict(s, t), base);
+    const src = document.createElement('a');
+    src.className = 'src';
+    src.href = L.sourceUrl(s, t);
+    src.target = '_blank'; src.rel = 'noopener';
+    src.textContent = `See this chart on ${L.sourceName(s)} ↗`;
+    $('out').replaceChildren(tag, L.verdict(s, t), base, src);
     $('next').hidden = false;
     $('next').textContent = game.review != null ? 'Back to your score' : k + 1 >= game.rounds.length ? 'See your score' : 'Next';
   } else {

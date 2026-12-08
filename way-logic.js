@@ -188,6 +188,21 @@ export function baseLine(s) {
   return b.n ? `Since ${b.since}, it was higher a year later in ${Math.round(100 * b.up / b.n)}% of months.` : '';
 }
 
+// Where a player can check the round at its source, once it is answered (never before: FRED's
+// graph prints the last month's value, which is the answer). FRED's graph over exactly the
+// chart's months, with the same arithmetic build.py does: a `yoy` series as its 12-month change,
+// a weekly one averaged by month. SEAICE is NSIDC's, whose page takes no dates.
+export const SOURCE_PAGES = { SEAICE: 'https://nsidc.org/data/g02135' };
+export const YOY = ['CPIAUCSL'];
+export const WEEKLY = ['MORTGAGE30US'];
+export function sourceUrl(s, t) {
+  if (SOURCE_PAGES[s.id]) return SOURCE_PAGES[s.id];
+  const d = (i) => `${monthKey(s.start, i)}-01`;
+  return `https://fred.stlouisfed.org/graph/?id=${s.id}&cosd=${d(t - HIST + 1)}&coed=${d(t + H)}` +
+    (YOY.includes(s.id) ? '&transformation=pc1' : '') + (WEEKLY.includes(s.id) ? '&fq=Monthly&fam=avg' : '');
+}
+export const sourceName = (s) => SOURCE_PAGES[s.id] ? 'NSIDC' : 'FRED';
+
 // Local calendar date, so "today's ten" turns over at the player's midnight.
 export function dayKey(d = new Date()) {
   const p = (x) => String(x).padStart(2, '0');

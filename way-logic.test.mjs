@@ -414,5 +414,33 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   eq('reading text: whole years', L.probeText(s, t - 24, t), 'July 2010: 12.6%, 2 years before');
 }
 
+// the source link: FRED's graph over exactly the chart's months, opened only after answering
+{
+  const at = (id, start = '1950-01') => ({ id, start });
+  // t = 150 from 1950-01 is 1962-07; the chart shows 1952-08 .. 1962-07, the answer is 1963-07
+  eq('source: FRED graph over the chart window and the answer month',
+    L.sourceUrl(at('UNRATE'), 150), 'https://fred.stlouisfed.org/graph/?id=UNRATE&cosd=1952-08-01&coed=1963-07-01');
+  eq('source: the window crosses a year boundary from a mid-year start',
+    L.sourceUrl(at('GS10', '1953-04'), 534), 'https://fred.stlouisfed.org/graph/?id=GS10&cosd=1987-11-01&coed=1998-10-01');
+  // shipped round: 2026-12-07 round 1, inflation July 2022. FRED's page at this URL reads
+  // "Jul 2023: 3.3" (checked 2026-12-07), the value the reveal gives.
+  eq('source: inflation is FRED\'s 12-month change, as build.py computes it',
+    L.sourceUrl(at('CPIAUCSL', '1948-01'), 894), 'https://fred.stlouisfed.org/graph/?id=CPIAUCSL&cosd=2012-08-01&coed=2023-07-01&transformation=pc1');
+  eq('source: the weekly mortgage rate is averaged by month, as build.py does',
+    L.sourceUrl(at('MORTGAGE30US', '1971-04'), 525), 'https://fred.stlouisfed.org/graph/?id=MORTGAGE30US&cosd=2005-02-01&coed=2016-01-01&fq=Monthly&fam=avg');
+  eq('source: sea ice goes to NSIDC, named as such',
+    [L.sourceUrl(at('SEAICE', '1978-11'), 189), L.sourceName(at('SEAICE')), L.sourceName(at('UNRATE'))],
+    ['https://nsidc.org/data/g02135', 'NSIDC', 'FRED']);
+  // the JS lists must agree with series.py, which is what build.py actually did to the data
+  const py = readFileSync(new URL('../series.py', import.meta.url), 'utf8');
+  const ids = (re) => [...py.matchAll(re)].map((m) => m[1]).sort();
+  eq('source: YOY lists exactly the series.py series with yoy=True',
+    [...L.YOY].sort(), ids(/id="(\w+)"[^\n]*yoy=True/g));
+  eq('source: SOURCE_PAGES lists exactly the series.py series with a non-FRED src',
+    Object.keys(L.SOURCE_PAGES).sort(), ids(/id="(\w+)"[^\n]*src="/g));
+  const shipped = JSON.parse(readFileSync(new URL('./data/series.json', import.meta.url), 'utf8')).series;
+  eq('source: every shipped series is one series.py names', shipped.every((x) => ids(/id="(\w+)"/g).includes(x.id)), true);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
