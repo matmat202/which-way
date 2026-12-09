@@ -368,6 +368,12 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
   eq('a level just below the middle puts it above', L.qmarkY(105, 8, 200), 56.5 + L.QM_DY);
   eq('a level exactly mid-band puts it above', L.qmarkY(104, 8, 200), 56 + L.QM_DY);
   eq('the baseline drops 12px to centre the 44px glyph', L.QM_DY, 12);
+  // Every expectation above is written as `n + L.QM_DY`, so it moves WITH a mutant of the
+  // constant and only the pin on the line above kills it. These two are literal, and sit at the
+  // geometry app.js:155 really passes at 390px (top = pt - 6 = 8, bottom = Hh - pb = 236)
+  // rather than the round 8/200 band, which is a hand-written near-copy of it.
+  eq('at 390px a low level puts the "?" at a fixed y above the line', L.qmarkY(200, 8, 236), 116);
+  eq('at 390px one pixel below the tie flips the "?" under the line', [L.qmarkY(122, 8, 236), L.qmarkY(121, 8, 236)], [77, 190.5]);
 }
 
 {
