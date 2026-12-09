@@ -152,7 +152,7 @@ function drawChart(s, t, answered) {
   svg.setAttribute('role', 'img');
   const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.append(e); return e; };
   el('rect', { class: 'fut', x: X(t), y: pt - 6, width: X(hi) - X(t), height: Hh - pt - pb + 6 });
-  if (!answered) el('text', { class: 'qm', x: (X(t) + X(hi)) / 2, y: (pt + Hh - pb) / 2 + 12, 'text-anchor': 'middle' }, '?');
+  if (!answered) el('text', { class: 'qm', x: (X(t) + X(hi)) / 2, y: L.qmarkY(Y(s.v[t]), pt - 6, Hh - pb), 'text-anchor': 'middle' }, '?');
   // a tick each January in an even year, labelled
   for (let i = lo; i <= hi; i++) {
     const key = L.monthKey(s.start, i);

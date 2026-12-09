@@ -315,6 +315,16 @@ export function labelX(x, W, hw = LABEL_HW) {
   return Math.min(Math.max(x, hw), W - hw);
 }
 
+// Where the "?" sits (its baseline) in the shaded year before you answer. Until 2026-12-08 it
+// was always at the band's middle, so when the question month's value sat mid-range the dashed
+// level line ran straight through it (4 of that day's 10 charts, round 10 worst: fed funds 1971).
+// It now goes to the middle of whichever side of the level line has more room; ties go above.
+// QM_DY drops the baseline so the 44px glyph's ink is centred on that middle.
+export const QM_DY = 12;
+export function qmarkY(level, top, bottom) {
+  return (level - top >= bottom - level ? (top + level) / 2 : (level + bottom) / 2) + QM_DY;
+}
+
 // Which month a finger or pointer at fraction f (0 = left edge of the plot, 1 = right) reads,
 // for the chart of question t. Until 2026-12-06 only the range's top and bottom were labelled,
 // so no other month could be read: not even the one a year before, which is what "same way as

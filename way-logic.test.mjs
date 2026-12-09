@@ -361,6 +361,16 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
 }
 
 {
+  // the "?" goes to the roomier side of the dashed level line, never across it
+  eq('a level near the bottom puts the "?" midway above it', L.qmarkY(180, 8, 200), 94 + L.QM_DY);
+  eq('a level near the top puts the "?" midway below it', L.qmarkY(30, 8, 200), 115 + L.QM_DY);
+  eq('a level just above the middle puts it below', L.qmarkY(103, 8, 200), 151.5 + L.QM_DY);
+  eq('a level just below the middle puts it above', L.qmarkY(105, 8, 200), 56.5 + L.QM_DY);
+  eq('a level exactly mid-band puts it above', L.qmarkY(104, 8, 200), 56 + L.QM_DY);
+  eq('the baseline drops 12px to centre the 44px glyph', L.QM_DY, 12);
+}
+
+{
   // the chart reading: which month a finger at fraction f reads, and what it says
   const r = (v) => ({ id: 'P', name: 'P', unit: '%', fmt: '{}%', dp: 1, start: '2000-01', v });
   const s = r(Array.from({ length: 200 }, (_, i) => i / 10));
