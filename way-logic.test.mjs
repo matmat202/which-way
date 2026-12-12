@@ -185,6 +185,9 @@ eq('streak counts back from today', L.streak(['2026-11-01', '2026-11-02', '2026-
 eq('streak survives not yet playing today', L.streak(['2026-11-01', '2026-11-02'], '2026-11-03'), 2);
 eq('streak breaks on a gap', L.streak(['2026-11-01', '2026-11-03'], '2026-11-03'), 1);
 eq('points skip gaps', L.points({ v: [1, null, 3, 4] }, -2, 9), [[0, 1], [2, 3], [3, 4]]);
+// lo and hi are clamped INTO the series, never out of it: the gaps test above runs off both
+// ends, where a swapped clamp reads undefined and drops the point anyway, so it sees nothing.
+eq('points keep to the window', L.points({ v: [1, 2, 3, 4, 5] }, 1, 3), [[1, 2], [2, 3], [3, 4]]);
 
 // --- the shipped data, against facts known apart from this build -----------------------
 const S = JSON.parse(readFileSync(new URL('./data/series.json', import.meta.url))).series;
@@ -243,6 +246,11 @@ ok('every series has a template and a name', S.every((s) => s.fmt.includes('{}')
     '3e184b15f5d241fa2a07443aea59090af1dc85afa159649477939e691ea3c668');
   eq('days play the list they were dealt from', ['2026-11-02', '2026-11-04', '2026-11-05', '2026-12-03', '2026-12-04', '2027-01-01', 'practice-x', '', 'day3'].map(L.seriesFile),
     ['data/series-1.json', 'data/series-1.json', 'data/series-2.json', 'data/series-2.json', 'data/series.json', 'data/series.json', 'data/series.json', 'data/series.json', 'data/series.json']);
+  // A ?day= is whatever the URL says. Junk that merely CONTAINS a date must not be dealt a
+  // frozen list: without the anchors '12026-11-01' and '2026-11-01 extra' both sort below
+  // 2026-11-05 and would be served series-1.json, a list that never dealt them.
+  eq('a date with junk around it is not a dealt day', ['12026-11-01', '2026-11-01 extra'].map(L.seriesFile),
+    ['data/series.json', 'data/series.json']);
   const lists = {};
   const deal = (d) => { const f = L.seriesFile(d); const s = (lists[f] ??= JSON.parse(file(f)).series); return L.roundsFor(s, d, L.questions(s)).map(([si, t]) => `${s[si].id}@${t}`); };
   const SERVED = {
